@@ -1,65 +1,149 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
+import { parseKakaoTalk, ChatMessage } from '@/lib/parser';
+import { analyzeChat, MemberStats } from '@/lib/analyzer';
 
 export default function Home() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [stats, setStats] = useState<MemberStats[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResults, setAiResults] = useState<{ [key: string]: string } | null>(null);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setLoading(true);
+    setAiResults(null); // Reset previous ID results
+    const text = await file.text();
+
+    try {
+      const { messages, members, error } = parseKakaoTalk(text);
+      if (messages.length === 0) {
+        alert(`0 messages parsed! \n\nHere are the lines that failed to match:\n${error}\n\nPlease copy this and show it to the developer!`);
+      }
+      const computedStats = analyzeChat(messages, members);
+
+      setMessages(messages);
+      setStats(computedStats);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to parse file.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAiAnalysis = async () => {
+    if (stats.length === 0) return;
+    setAiLoading(true);
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stats })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setAiResults(data.result);
+    } catch (e: any) {
+      alert("AI Analysis Failed: " + e.message);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-neutral-900 text-white p-8">
+      <div className="max-w-4xl mx-auto space-y-12">
+
+        {/* Header */}
+        <section className="text-center space-y-4">
+          <h1 className="text-5xl font-bold bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
+            KakaoTalk Analyzer
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-neutral-400 text-lg">
+            Who is the <b>Talkative One</b>? Who is the <b>Night Owl</b>? <br />
+            Upload your chat log to find out. (100% Private)
           </p>
+        </section>
+
+        {/* Upload Zone */}
+        <div className="border-2 border-dashed border-neutral-700 rounded-2xl p-12 text-center hover:border-yellow-500 transition-colors cursor-pointer bg-neutral-800/50">
+          <input
+            type="file"
+            accept=".txt"
+            className="hidden"
+            id="fileInput"
+            onChange={handleFileUpload}
+          />
+          <label htmlFor="fileInput" className="cursor-pointer block w-full h-full">
+            <div className="text-4xl mb-4">📂</div>
+            <h3 className="text-xl font-semibold mb-2">Drop your *.txt file here</h3>
+            <p className="text-neutral-500 text-sm">
+              Export from KakaoTalk App &gt; Settings &gt; Export Messages
+            </p>
+          </label>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        {/* Results Preview */}
+        {loading && <div className="text-center animate-pulse">Analyzing...</div>}
+
+        {stats.length > 0 && !loading && (
+          <div className="flex justify-center mb-8">
+            <button
+              onClick={handleAiAnalysis}
+              disabled={aiLoading}
+              className="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full font-bold shadow-lg hover:scale-105 transition-transform disabled:opacity-50"
+            >
+              {aiLoading ? "Asking Gemini... ✨" : "Analyze with AI (Gemini) 🤖"}
+            </button>
+          </div>
+        )}
+
+        {stats.length > 0 && (
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {stats.map((stat) => (
+              <div key={stat.name} className="bg-neutral-800 rounded-xl p-6 border border-neutral-700 hover:scale-105 transition-transform">
+                <div className="flex justify-between items-start mb-4">
+                  <h3 className="font-bold text-xl truncate" title={stat.name}>{stat.name}</h3>
+                  <div className="text-xs text-neutral-500">#{stat.messageCount} msgs</div>
+                </div>
+
+                {/* AI Result Section */}
+                {aiResults && aiResults[stat.name] && (
+                  <div className="mb-4 p-3 bg-indigo-900/30 border border-indigo-500/30 rounded-lg text-sm text-indigo-200">
+                    <span className="font-bold text-xs uppercase tracking-wider block mb-1 text-indigo-400">AI Personality</span>
+                    {aiResults[stat.name]}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {stat.characteristics.map(char => (
+                    <span key={char} className="px-3 py-1 bg-yellow-500/20 text-yellow-300 text-xs rounded-full font-medium border border-yellow-500/30">
+                      {char}
+                    </span>
+                  ))}
+                  {stat.characteristics.length === 0 && (
+                    <span className="px-3 py-1 bg-neutral-700 text-neutral-400 text-xs rounded-full">
+                      Normal 😐
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-6 space-y-2 text-sm text-neutral-400">
+                  <div className="flex justify-between">
+                    <span>Avg Length</span>
+                    <span className="text-white">{stat.averageLength} chars</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+      </div>
+    </main>
   );
 }

@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KakaoTalk Analyzer 📊
 
-## Getting Started
+A simple, private, and fun web tool to analyze your KakaoTalk chat logs.
+Run it locally to see who talks the most, who is the "Night Owl", and more!
 
-First, run the development server:
+## Features
+- **Privacy First**: Analysis happens 100% in your browser. Your data is never sent to a server.
+- **Fun Stats**:
+  - **Talkative**: Who sends the most messages?
+  - **Night Owl / Early Bird**: Who texts at weird hours?
+  - **Novelist**: Who writes long paragraphs?
+- **Drag & Drop**: Simply drop your exported `.txt` file.
 
+## How to Run
+
+### 1. Prerequisites
+Make sure you have [Node.js](https://nodejs.org/) installed.
+*(You likely already do!)*
+
+### 2. Install Dependencies
+Open your terminal (Command Prompt or Terminal) in this folder and run:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Start the App
+Run the development server:
+```bash
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. Open in Browser
+Visit **[http://localhost:3000](http://localhost:3000)** (or `http://localhost:3001` if 3000 is taken).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How to Export Chat
+1. Open a Chatroom in KakaoTalk.
+2. Go to **Menu (Hamburger icon) > Settings (Gear icon)**.
+3. Scroll down to **Export Messages**.
+4. Select **"Text only"**.
+5. Save the file and drop it into this website!
